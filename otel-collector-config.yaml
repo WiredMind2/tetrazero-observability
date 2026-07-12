@@ -1,0 +1,62 @@
+# EDOT collector config — edit cors.allowed_origins when adding new browser-facing apps.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins:
+            - http://127.0.0.1:3000
+            - http://localhost:3000
+            - http://127.0.0.1:3010
+            - http://localhost:3010
+            - http://127.0.0.1:8081
+            - http://localhost:8081
+            - https://anime.tetrazero.com
+            - https://observability.tetrazero.com
+
+connectors:
+  elasticapm:
+
+processors:
+  elastictrace:
+
+exporters:
+  elasticsearch:
+    endpoint: http://elasticsearch:9200
+    user: elastic
+    password: elastic
+    mapping:
+      mode: otel
+    logs_dynamic_index:
+      enabled: true
+    metrics_dynamic_index:
+      enabled: true
+    traces_dynamic_index:
+      enabled: true
+    flush:
+      interval: 1s
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [elastictrace]
+      exporters: [elasticapm, elasticsearch]
+
+    metrics:
+      receivers: [otlp]
+      processors: []
+      exporters: [elasticsearch]
+
+    metrics/aggregated:
+      receivers: [elasticapm]
+      processors: []
+      exporters: [elasticsearch]
+
+    logs:
+      receivers: [otlp]
+      processors: []
+      exporters: [elasticapm, elasticsearch]
